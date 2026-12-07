@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>free-read — Local SQLite reads for AI agents</title>
+    <meta
+      name="description"
+      content="Local read-only SQLite snapshots and stdio MCP server for AI agents. Built because Salesforce's updated API pricing for agents made routine read operations untenable. More platforms planned."
+    />
+    {{CANONICAL_TAGS}}
+    <meta property="og:title" content="free-read — Local SQLite reads for AI agents" />
+    <meta
+      property="og:description"
+      content="Sync a local read-only SQLite snapshot once and let AI agents describe schemas and query data via stdio MCP at zero per-read API cost."
+    />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary" />
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <link rel="stylesheet" href="./styles.css" />
+    <link rel="alternate" href="./llms.txt" type="text/markdown" title="LLM Summary (llms.txt)" />
+    <link rel="alternate" href="./llms-full.txt" type="text/markdown" title="Full Agent Documentation (llms-full.txt)" />
+    <link rel="alternate" href="./install.md" type="text/markdown" title="Agent Install Runbook (INSTALL.md)" />
+    <link rel="alternate" href="./install.json" type="application/json" title="Machine-Readable Install Manifest" />
+    <script type="application/ld+json">
+{{JSON_LD}}
+    </script>
+  </head>
+  <body>
+    <div class="container">
+      <header class="site-header">
+        <div class="brand">
+          <a class="wordmark" href="./">free-read</a>
+          <span class="tag">MIT</span>
+        </div>
+        <nav class="top-nav" aria-label="Primary and machine-readable links">
+          <a href="./llms.txt">llms.txt</a>
+          <a href="./install.md">install.md</a>
+          <a href="./install.json">install.json</a>
+          <a href="https://www.npmjs.com/package/free-read">npm</a>
+          {{REPO_LINK}}
+        </nav>
+      </header>
+
+      <main>
+        <section id="why" class="hero">
+          <h1>Local reads for AI agents.<br />Without the Salesforce API tax.</h1>
+          <p>
+            We built <code>free-read</code> because Salesforce's updated API pricing for AI agents
+            made routine read operations untenable. Agents inspect schemas, sample rows, refine
+            filters, and iterate across dozens of queries per task—paying metered agent API
+            surcharges on every read breaks the economics of letting AI work with your own data.
+          </p>
+          <p>
+            <code>free-read</code> syncs a personal, read-only SQLite snapshot to your machine once
+            and exposes <code>describe</code> and <code>query</code> (SOQL) over local
+            <code>stdio</code> MCP. Millisecond local latency, zero per-query Salesforce API
+            consumption, zero admin permissions required, and MIT-licensed.
+          </p>
+        </section>
+
+        <section id="agent-install">
+          <h2>Agentic Discovery</h2>
+          <p class="muted">
+            Point any coding agent at this page or paste this prompt into Claude Code, Cursor,
+            Codex, GitHub Copilot, or Antigravity:
+          </p>
+          <div class="copy-block">
+            <pre><code id="agent-prompt" data-agent-prompt>{{AGENT_PROMPT}}</code></pre>
+            <button type="button" class="copy-btn" data-copy-button data-copy-target="agent-prompt">
+              Copy
+            </button>
+          </div>
+          <dl class="endpoint-list">
+            <div>
+              <dt><a href="./llms.txt">llms.txt</a></dt>
+              <dd>Concise agent overview, install commands, and platform support.</dd>
+            </div>
+            <div>
+              <dt><a href="./llms-full.txt">llms-full.txt</a></dt>
+              <dd>Complete single-fetch reference, CLI commands, MCP tools, and full runbook.</dd>
+            </div>
+            <div>
+              <dt><a href="./install.md">install.md</a></dt>
+              <dd>Interactive step-by-step setup runbook for AI coding agents.</dd>
+            </div>
+            <div>
+              <dt><a href="./install.json">install.json</a></dt>
+              <dd>
+                Structured JSON manifest (also mirrored at
+                <a href="./.well-known/agent-install.json">.well-known/agent-install.json</a>).
+              </dd>
+            </div>
+          </dl>
+        </section>
+
+        <section id="quickstart">
+          <h2>Quick Start</h2>
+          <p class="muted">
+            Requires <strong>Node.js &gt;= 26.0.0</strong> (uses built-in <code>node:sqlite</code>).
+          </p>
+          <div class="copy-block">
+            <pre><code id="quickstart-code">npm install -g free-read    # or run directly with npx free-read
+free-read init              # optional: isolate ./.free-read/ in this workspace
+free-read login             # connect Salesforce org (sf CLI or OAuth PKCE)
+free-read sync              # download personal read-only SQLite snapshot
+free-read install-mcp       # register stdio MCP server for your AI client</code></pre>
+            <button type="button" class="copy-btn" data-copy-button data-copy-target="quickstart-code">
+              Copy
+            </button>
+          </div>
+
+          <div class="details-grid">
+            <div class="detail-card">
+              <h3>MCP Tools &amp; Clients</h3>
+              <p>
+                Registers the local <code>freeread</code> <code>stdio</code> server exposing
+                read-only <code>describe</code> and <code>query</code> tools.
+              </p>
+              <p class="muted small">
+                Supported <code>--client</code> targets: <code>workspace</code> (Claude Code
+                <code>.mcp.json</code>), <code>cursor</code>, <code>cursor-global</code>,
+                <code>copilot</code>, <code>copilot-global</code>, <code>codex</code>,
+                <code>codex-global</code>, <code>claude-desktop</code>, <code>antigravity</code>.
+              </p>
+            </div>
+            <div class="detail-card">
+              <h3>Agent Execution Notes</h3>
+              <ul>
+                <li>
+                  Run <code>free-read status --json</code>, <code>free-read orgs --json</code>, and
+                  <code>free-read objects list --json</code> silently first.
+                </li>
+                <li>
+                  Confirm storage scope (<code>./.free-read/</code> vs <code>~/.free-read/</code>),
+                  org, and object allowlist with the user before syncing.
+                </li>
+                <li>
+                  Never print raw Salesforce tokens, <code>.local-token</code>, or
+                  <code>.master-key</code> contents.
+                </li>
+              </ul>
+            </div>
+          </div>
+        </section>
+
+        <section id="platforms">
+          <h2>Platforms</h2>
+          <ul class="platform-list">
+            <li>
+              <span class="platform-name">Salesforce</span>
+              <span class="status status-live">Supported now</span>
+              <span class="platform-desc">
+                Bulk API 2.0 + REST personal snapshots, SOQL-to-SQLite compiler, and query-time
+                formula recalculation.
+              </span>
+            </li>
+            <li>
+              <span class="platform-name">HubSpot</span>
+              <span class="status status-planned">Planned</span>
+              <span class="platform-desc">Local CRM object &amp; engagement snapshots.</span>
+            </li>
+            <li>
+              <span class="platform-name">Airtable</span>
+              <span class="status status-planned">Planned</span>
+              <span class="platform-desc">Local base &amp; table snapshots.</span>
+            </li>
+            <li>
+              <span class="platform-name">More SaaS platforms</span>
+              <span class="status status-planned">Planned</span>
+              <span class="platform-desc">
+                Additional connectors built on the pluggable <code>SnapshotSource</code> seam in
+                <code>@free-read/core</code>.
+              </span>
+            </li>
+          </ul>
+        </section>
+      </main>
+
+      <footer class="site-footer">
+        <p>
+          MIT License. Local snapshots and encrypted credentials remain strictly on your machine
+          (<code>./.free-read/</code> or <code>~/.free-read/</code>).
+        </p>
+        <p class="muted">
+          Multi-user team Role/Sharing/FLS enforcement, OAuth 2.1, and hosted or self-hosted
+          deployments are offered separately as commercial Enterprise editions.
+        </p>
+      </footer>
+    </div>
+    <script type="module" src="./site.js"></script>
+  </body>
+</html>

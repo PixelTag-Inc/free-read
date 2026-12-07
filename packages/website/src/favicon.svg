@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="free-read">
+  <rect x="2" y="2" width="60" height="60" rx="14" fill="#0b1020" stroke="#263159" stroke-width="2" />
+  <text
+    x="50%"
+    y="53%"
+    dominant-baseline="middle"
+    text-anchor="middle"
+    fill="#e6ebf7"
+    font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace"
+    font-size="26"
+    font-weight="700"
+    letter-spacing="-1"
+  >fr<tspan fill="#4f8cff">_</tspan></text>
+</svg>

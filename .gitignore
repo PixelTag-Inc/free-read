@@ -1,0 +1,14 @@
+node_modules/
+dist/
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+*.tgz
+.DS_Store
+tmp/
+
+.agents
+.env
+.sf
+prototypes
+skills-lock.json

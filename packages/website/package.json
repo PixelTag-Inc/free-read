@@ -1,0 +1,17 @@
+{
+  "name": "@free-read/website",
+  "version": "1.0.0",
+  "description": "Minimal static website and agentic discovery endpoints (llms.txt, install.md, install.json) for free-read",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=26.0.0"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "build": "node scripts/build.ts",
+    "dev": "node scripts/dev.ts",
+    "test": "node --test 'test/**/*.test.ts'"
+  }
+}

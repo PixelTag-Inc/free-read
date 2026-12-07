@@ -1,0 +1,35 @@
+{
+  "name": "@free-read/core",
+  "version": "1.0.0",
+  "description": "MIT-licensed read-only Salesforce-to-SQLite SOQL compiler, formula engine, worker runtime, and MCP server core",
+  "license": "MIT",
+  "private": false,
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "LICENSE",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=26.0.0"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "build": "tsc -p tsconfig.build.json && node -e \"const fs=require('node:fs'); fs.cpSync('src/control-plane/migrations','dist/control-plane/migrations',{recursive:true});\"",
+    "test": "node --test 'test/**/*.test.ts'"
+  },
+  "dependencies": {
+    "@jetstreamapp/soql-parser-js": "^8.1.0",
+    "@modelcontextprotocol/core": "^2.4.0",
+    "@modelcontextprotocol/server": "^2.4.0",
+    "hono": "^4.13.23",
+    "pino": "^10.4.0",
+    "zod": "^4.3.6"
+  }
+}

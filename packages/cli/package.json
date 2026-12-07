@@ -1,0 +1,41 @@
+{
+  "name": "free-read",
+  "version": "1.0.0",
+  "description": "Read-only Salesforce-to-SQLite snapshot & MCP query CLI (MIT Local Edition)",
+  "license": "MIT",
+  "private": false,
+  "type": "module",
+  "bin": {
+    "free-read": "./dist/cli/free-read.js"
+  },
+  "files": [
+    "dist",
+    "LICENSE",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=26.0.0"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "build:server": "tsc -p tsconfig.build.json && node -e \"require('node:fs').chmodSync('dist/cli/free-read.js', 0o755);\"",
+    "build:web": "vite build",
+    "build": "npm run build:server && npm run build:web",
+    "test": "node --test 'test/**/*.test.ts'"
+  },
+  "dependencies": {
+    "@free-read/core": "^1.0.0",
+    "@hono/node-server": "^2.1.11",
+    "@modelcontextprotocol/server": "^2.4.0",
+    "hono": "^4.13.23"
+  },
+  "devDependencies": {
+    "@modelcontextprotocol/client": "^2.4.0",
+    "@types/react": "^19.1.0",
+    "@types/react-dom": "^19.1.0",
+    "@vitejs/plugin-react": "^6.0.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "vite": "^8.4.1"
+  }
+}
