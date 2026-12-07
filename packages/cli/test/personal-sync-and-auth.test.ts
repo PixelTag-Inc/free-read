@@ -12,7 +12,7 @@ import {
   SyncCoordinator,
   type SourceConfig,
 } from '@free-read/core';
-import { connectViaSfCli, resolveLocalAccessToken } from '../src/auth/local-sfdc-auth.ts';
+import { buildExecCommand, connectViaSfCli, resolveLocalAccessToken } from '../src/auth/local-sfdc-auth.ts';
 
 function createPersonalMockFetch() {
   const bulkJobs = new Map<string, { object: string }>();
@@ -349,5 +349,74 @@ describe('Local Edition Personal Single-User Sync & Auth Builder', () => {
       execFileFn,
     });
     assert.equal(resolved.accessToken, '00D50000000JV0y!real_unredacted_token');
+  });
+
+  it('buildExecCommand returns command unchanged on non-Windows platforms', () => {
+    const darwinCmd = buildExecCommand('sf', ['org', 'display', '--target-org', 'jp+dev@pixeltag.io'], 'darwin', 'C:\\Windows\\System32\\cmd.exe');
+    assert.deepEqual(darwinCmd, {
+      file: 'sf',
+      args: ['org', 'display', '--target-org', 'jp+dev@pixeltag.io'],
+    });
+
+    const linuxCmd = buildExecCommand('sf', ['org', 'list', '--json'], 'linux', undefined);
+    assert.deepEqual(linuxCmd, {
+      file: 'sf',
+      args: ['org', 'list', '--json'],
+    });
+  });
+
+  it('buildExecCommand wraps valid sf commands with cmd.exe/ComSpec on win32', () => {
+    const withComSpec = buildExecCommand(
+      'sf',
+      ['org', 'display', '--target-org', 'jp+dev@pixeltag.io', '--json'],
+      'win32',
+      'C:\\Windows\\System32\\cmd.exe',
+    );
+    assert.deepEqual(withComSpec, {
+      file: 'C:\\Windows\\System32\\cmd.exe',
+      args: ['/d', '/c', 'sf', 'org', 'display', '--target-org', 'jp+dev@pixeltag.io', '--json'],
+    });
+
+    const withoutComSpec = buildExecCommand('sf', ['org', 'list', '--target-org', 'pixeltag-main'], 'win32', undefined);
+    assert.deepEqual(withoutComSpec, {
+      file: 'cmd.exe',
+      args: ['/d', '/c', 'sf', 'org', 'list', '--target-org', 'pixeltag-main'],
+    });
+
+    const emptyComSpec = buildExecCommand('sf', ['org', 'list'], 'win32', '   ');
+    assert.deepEqual(emptyComSpec, {
+      file: 'cmd.exe',
+      args: ['/d', '/c', 'sf', 'org', 'list'],
+    });
+  });
+
+  it('buildExecCommand rejects unsafe win32 arguments and executable names', () => {
+    const unsafeArgs = [
+      'foo&calc.exe',
+      'foo|whoami',
+      'foo^&bar',
+      '%TEMP%',
+      'foo"bar',
+      'foo bar',
+      'foo\ncalc',
+      'foo\rcalc',
+      'foo>out.txt',
+      'foo<in.txt',
+      '(calc)',
+      '!VAR!',
+      '',
+    ];
+
+    for (const badArg of unsafeArgs) {
+      assert.throws(
+        () => buildExecCommand('sf', ['org', 'display', '--target-org', badArg], 'win32', 'cmd.exe'),
+        /Unsafe argument passed to Windows CLI execution/,
+      );
+    }
+
+    assert.throws(
+      () => buildExecCommand('sf&calc.exe', ['org', 'list'], 'win32', 'cmd.exe'),
+      /Unsafe argument passed to Windows CLI execution/,
+    );
   });
 });

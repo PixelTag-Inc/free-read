@@ -58,14 +58,38 @@ export interface LocalSfdcAuthDeps {
   ssrfLookupFn?: SsrfLookupFn;
 }
 
+const SAFE_WIN32_ARG_RE = /^[A-Za-z0-9._@+:/\\-]+$/;
+
+export function buildExecCommand(
+  file: string,
+  args: string[],
+  platform: NodeJS.Platform = process.platform,
+  comSpec: string | undefined = process.env.ComSpec,
+): { file: string; args: string[] } {
+  if (platform !== 'win32') {
+    return { file, args };
+  }
+  for (const token of [file, ...args]) {
+    if (!SAFE_WIN32_ARG_RE.test(token)) {
+      throw new Error(`Unsafe argument passed to Windows CLI execution: '${token}'`);
+    }
+  }
+  return {
+    file: comSpec?.trim() || 'cmd.exe',
+    args: ['/d', '/c', file, ...args],
+  };
+}
+
 async function defaultExecFile(
   file: string,
   args: string[],
   options?: { timeout?: number; maxBuffer?: number },
 ): Promise<{ stdout: string; stderr: string }> {
-  const res = await execFileAsync(file, args, {
+  const cmd = buildExecCommand(file, args);
+  const res = await execFileAsync(cmd.file, cmd.args, {
     timeout: options?.timeout ?? 15_000,
     maxBuffer: options?.maxBuffer ?? 10 * 1024 * 1024,
+    windowsHide: true,
   });
   return { stdout: String(res.stdout), stderr: String(res.stderr) };
 }
