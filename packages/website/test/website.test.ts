@@ -69,6 +69,8 @@ describe('@free-read/website build', () => {
       assert.match(html, /read operations/i);
       assert.match(html, /HubSpot/i);
       assert.match(html, /Airtable/i);
+      assert.match(html, /https:\/\/www\.getpixeltag\.com/);
+      assert.match(html, /AI was used in building this product\./i);
 
       const jsonLdMatch = html.match(
         /<script type="application\/ld\+json">\s*([\s\S]*?)\s*<\/script>/,
@@ -98,6 +100,7 @@ describe('@free-read/website build', () => {
         requirements: { node: string };
         mcp: { tools: string[] };
         platforms: { supported: string[]; planned: string[] };
+        links: Record<string, string>;
       };
       assert.equal(manifest.package, 'free-read');
       assert.equal(manifest.requirements.node, '>=26.0.0');
@@ -105,6 +108,10 @@ describe('@free-read/website build', () => {
       assert.equal(manifest.platforms.supported.includes('salesforce'), true);
       assert.equal(manifest.platforms.planned.includes('hubspot'), true);
       assert.equal(manifest.platforms.planned.includes('airtable'), true);
+      assert.equal(manifest.links.commercial, 'https://www.getpixeltag.com');
+
+      const llmsTxt = fs.readFileSync(path.join(outDir, 'llms.txt'), 'utf8');
+      assert.match(llmsTxt, /https:\/\/www\.getpixeltag\.com/);
     } finally {
       if (prevSiteUrl !== undefined) process.env.SITE_URL = prevSiteUrl;
       if (prevRepo !== undefined) process.env.GITHUB_REPOSITORY = prevRepo;

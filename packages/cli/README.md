@@ -10,6 +10,8 @@ npx free-read install-mcp
 
 All snapshots and credentials stay locally in `./.free-read/` or `~/.free-read/`. Salesforce is supported today, with HubSpot, Airtable, and additional platforms planned.
 
+For commercial multi-user, hosted SaaS, or Enterprise self-hosted editions, visit [www.getpixeltag.com](https://www.getpixeltag.com).
+
 ## License
 
 [MIT](./LICENSE)

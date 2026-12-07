@@ -105,6 +105,7 @@ function buildInstallManifest(
     llmsFullTxt: resolveHref(siteUrl, 'llms-full.txt'),
     installRunbook: resolveHref(siteUrl, 'install.md'),
     npm: `https://www.npmjs.com/package/${pkg.name}`,
+    commercial: 'https://www.getpixeltag.com',
   };
   if (repoUrl) {
     links.repository = repoUrl;
@@ -228,6 +229,7 @@ function buildLlmsTxt(
     `- [Full Single-Fetch Reference](${llmsFullUrl}): Complete CLI reference, MCP contracts, and embedded install runbook.`,
     `- [Install Manifest JSON](${installJsonUrl}): Structured JSON metadata for automated agent discovery.`,
     `- [npm Package](https://www.npmjs.com/package/${pkg.name}): Published CLI package.`,
+    `- [Commercial & Enterprise Editions](https://www.getpixeltag.com): Hosted SaaS and Enterprise self-hosted deployments with multi-user Role/Sharing/FLS enforcement at www.getpixeltag.com.`,
   ];
 
   if (repoUrl) {

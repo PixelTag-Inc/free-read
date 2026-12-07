@@ -27,7 +27,9 @@ npx free-read serve --open  # Optional: localhost Web UI + HTTP MCP (127.0.0.1)
 
 See [INSTALL.md](./INSTALL.md) for the full onboarding guide.
 
-> **Enterprise & Multi-User Cloud:** Team-wide multi-user Salesforce Role/Sharing/FLS enforcement, OAuth 2.1 Authorization Server, PATs, and hosted SaaS / Enterprise Self-Host deployments are offered separately as commercial editions.
+> **Enterprise & Multi-User Cloud:** Team-wide multi-user Salesforce Role/Sharing/FLS enforcement, OAuth 2.1 Authorization Server, PATs, and hosted SaaS / Enterprise Self-Host deployments are offered separately as commercial editions at [www.getpixeltag.com](https://www.getpixeltag.com).
+
+> **Note:** AI was used in building this project.
 
 ## License
 
