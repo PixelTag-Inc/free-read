@@ -42,10 +42,19 @@ afterEach(() => {
 describe('@free-read/website build', () => {
   it('emits all expected static and agentic discovery files when SITE_URL is unset', () => {
     const outDir = makeTempDir();
-    const prevSiteUrl = process.env.SITE_URL;
-    const prevRepo = process.env.GITHUB_REPOSITORY;
-    delete process.env.SITE_URL;
-    delete process.env.GITHUB_REPOSITORY;
+    const envKeys = [
+      'SITE_URL',
+      'GITHUB_REPOSITORY',
+      'VERCEL_ENV',
+      'VERCEL_PROJECT_PRODUCTION_URL',
+      'VERCEL_URL',
+      'VERCEL_GIT_REPO_OWNER',
+      'VERCEL_GIT_REPO_SLUG',
+    ] as const;
+    const savedEnv = Object.fromEntries(envKeys.map((k) => [k, process.env[k]]));
+    for (const k of envKeys) {
+      delete process.env[k];
+    }
 
     try {
       const result = buildWebsite({ outDir });
@@ -113,8 +122,13 @@ describe('@free-read/website build', () => {
       const llmsTxt = fs.readFileSync(path.join(outDir, 'llms.txt'), 'utf8');
       assert.match(llmsTxt, /https:\/\/www\.getpixeltag\.com/);
     } finally {
-      if (prevSiteUrl !== undefined) process.env.SITE_URL = prevSiteUrl;
-      if (prevRepo !== undefined) process.env.GITHUB_REPOSITORY = prevRepo;
+      for (const [k, val] of Object.entries(savedEnv)) {
+        if (val !== undefined) {
+          process.env[k] = val;
+        } else {
+          delete process.env[k];
+        }
+      }
     }
   });
 
@@ -172,5 +186,61 @@ describe('@free-read/website build', () => {
     const sitemap = fs.readFileSync(path.join(outDir, 'sitemap.xml'), 'utf8');
     assert.match(sitemap, /<loc>https:\/\/freeread\.dev\/llms\.txt<\/loc>/);
     assert.equal(sitemap.includes('dev//'), false);
+  });
+
+  it('auto-detects Vercel production and preview environment variables and ships valid vercel.json configs', () => {
+    const rootVercel = JSON.parse(
+      fs.readFileSync(path.join(REPO_ROOT, 'vercel.json'), 'utf8'),
+    ) as { buildCommand: string; outputDirectory: string };
+    assert.equal(rootVercel.buildCommand, 'npm run build -w @free-read/website');
+    assert.equal(rootVercel.outputDirectory, 'packages/website/dist');
+
+    const pkgVercel = JSON.parse(
+      fs.readFileSync(path.join(REPO_ROOT, 'packages', 'website', 'vercel.json'), 'utf8'),
+    ) as { buildCommand: string; outputDirectory: string };
+    assert.equal(pkgVercel.buildCommand, 'npm run build');
+    assert.equal(pkgVercel.outputDirectory, 'dist');
+
+    const envKeys = [
+      'SITE_URL',
+      'GITHUB_REPOSITORY',
+      'VERCEL_ENV',
+      'VERCEL_PROJECT_PRODUCTION_URL',
+      'VERCEL_URL',
+      'VERCEL_GIT_REPO_OWNER',
+      'VERCEL_GIT_REPO_SLUG',
+    ] as const;
+    const savedEnv = Object.fromEntries(envKeys.map((k) => [k, process.env[k]]));
+
+    try {
+      for (const k of envKeys) delete process.env[k];
+      process.env.VERCEL_ENV = 'production';
+      process.env.VERCEL_PROJECT_PRODUCTION_URL = 'www.freeread.ai';
+      process.env.VERCEL_URL = 'free-read-abc123.vercel.app';
+      process.env.VERCEL_GIT_REPO_OWNER = 'pixeltag-inc';
+      process.env.VERCEL_GIT_REPO_SLUG = 'free-read';
+
+      const prodDir = makeTempDir();
+      const prodResult = buildWebsite({ outDir: prodDir });
+      assert.equal(prodResult.siteUrl, 'https://www.freeread.ai');
+      assert.equal(prodResult.githubRepository, 'pixeltag-inc/free-read');
+
+      const prodHtml = fs.readFileSync(path.join(prodDir, 'index.html'), 'utf8');
+      assert.match(prodHtml, /<link rel="canonical" href="https:\/\/www\.freeread\.ai\/" \/>/);
+      assert.match(prodHtml, /href="https:\/\/github\.com\/pixeltag-inc\/free-read"/);
+
+      process.env.VERCEL_ENV = 'preview';
+      const previewDir = makeTempDir();
+      const previewResult = buildWebsite({ outDir: previewDir });
+      assert.equal(previewResult.siteUrl, 'https://free-read-abc123.vercel.app');
+    } finally {
+      for (const [k, val] of Object.entries(savedEnv)) {
+        if (val !== undefined) {
+          process.env[k] = val;
+        } else {
+          delete process.env[k];
+        }
+      }
+    }
   });
 });

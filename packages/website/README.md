@@ -13,8 +13,12 @@ npm test -w @free-read/website           # Run static build & discovery contract
 
 ## Environment Variables
 
-- `SITE_URL` *(optional)*: Canonical base URL (automatically set in GitHub Actions from `actions/configure-pages`). Used for `<link rel="canonical">`, OpenGraph `og:url`, JSON-LD `url`s, `sitemap.xml`, `robots.txt`, and absolute links inside `llms.txt` / `install.json`.
-- `GITHUB_REPOSITORY` *(optional)*: `owner/repo` slug used to emit the repository link in the header, `llms.txt`, and `install.json`.
+- `SITE_URL` *(optional)*: Canonical base URL (automatically set in GitHub Actions from `actions/configure-pages`; falls back automatically on Vercel to `VERCEL_PROJECT_PRODUCTION_URL` in production or `VERCEL_URL` on previews). Used for `<link rel="canonical">`, OpenGraph `og:url`, JSON-LD `url`s, `sitemap.xml`, `robots.txt`, and absolute links inside `llms.txt` / `install.json`.
+- `GITHUB_REPOSITORY` *(optional)*: `owner/repo` slug (also auto-detected on Vercel from `VERCEL_GIT_REPO_OWNER` / `VERCEL_GIT_REPO_SLUG`) used to emit the repository link in the header, `llms.txt`, and `install.json`.
+
+## Vercel Deployment
+
+The repo includes [root `vercel.json`](../../vercel.json) (`buildCommand: "npm run build -w @free-read/website"`, `outputDirectory: "packages/website/dist"`) and [`packages/website/vercel.json`](./vercel.json) (`outputDirectory: "dist"` if Vercel's Root Directory is set to `packages/website`), along with `Content-Type` and CORS headers for `llms.txt`, `llms-full.txt`, `install.md`, `install.json`, and `.well-known/agent-install.json`.
 
 ## Generated Discovery Endpoints
 

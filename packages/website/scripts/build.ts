@@ -50,7 +50,34 @@ const SUPPORTED_CLIENTS = [
 function normalizeSiteUrl(raw?: string): string | null {
   const trimmed = raw?.trim();
   if (!trimmed) return null;
-  return trimmed.replace(/\/+$/, '');
+  const withScheme = /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
+  return withScheme.replace(/\/+$/, '');
+}
+
+function resolveEnvSiteUrl(env: NodeJS.ProcessEnv = process.env): string | null {
+  if (env.SITE_URL?.trim()) {
+    return normalizeSiteUrl(env.SITE_URL);
+  }
+  const isProdOrUnset = !env.VERCEL_ENV || env.VERCEL_ENV === 'production';
+  if (isProdOrUnset && env.VERCEL_PROJECT_PRODUCTION_URL?.trim()) {
+    return normalizeSiteUrl(env.VERCEL_PROJECT_PRODUCTION_URL);
+  }
+  if (env.VERCEL_URL?.trim()) {
+    return normalizeSiteUrl(env.VERCEL_URL);
+  }
+  return null;
+}
+
+function resolveEnvRepo(env: NodeJS.ProcessEnv = process.env): string | null {
+  if (env.GITHUB_REPOSITORY?.trim()) {
+    return normalizeRepo(env.GITHUB_REPOSITORY);
+  }
+  const owner = env.VERCEL_GIT_REPO_OWNER?.trim();
+  const slug = env.VERCEL_GIT_REPO_SLUG?.trim();
+  if (owner && slug) {
+    return normalizeRepo(`${owner}/${slug}`);
+  }
+  return null;
 }
 
 function normalizeRepo(raw?: string): string | null {
@@ -315,10 +342,11 @@ ${urls}
 
 export function buildWebsite(options: BuildWebsiteOptions = {}): BuildWebsiteResult {
   const outDir = path.resolve(options.outDir ?? DEFAULT_OUT_DIR);
-  const siteUrl = normalizeSiteUrl(options.siteUrl ?? process.env.SITE_URL);
-  const githubRepository = normalizeRepo(
-    options.githubRepository ?? process.env.GITHUB_REPOSITORY,
-  );
+  const siteUrl = options.siteUrl !== undefined ? normalizeSiteUrl(options.siteUrl) : resolveEnvSiteUrl();
+  const githubRepository =
+    options.githubRepository !== undefined
+      ? normalizeRepo(options.githubRepository)
+      : resolveEnvRepo();
   const repoUrl = githubRepository ? `https://github.com/${githubRepository}` : null;
 
   const pkg = JSON.parse(
