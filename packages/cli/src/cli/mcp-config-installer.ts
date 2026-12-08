@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 export type McpClientTarget =
   | 'workspace'
@@ -12,10 +13,11 @@ export type McpClientTarget =
   | 'copilot'
   | 'github-copilot'
   | 'copilot-global'
+  | 'vscode-global'
   | 'codex'
   | 'codex-global';
 
-export type McpConfigFormat = 'json-mcpServers' | 'json-servers' | 'toml-codex';
+export type McpConfigFormat = 'json-mcpServers' | 'json-servers' | 'json-copilot' | 'toml-codex';
 
 export interface McpServerEntry {
   command: string;
@@ -38,9 +40,11 @@ export function resolveMcpConfigTarget(options: {
     const normalized = resolved.replace(/\\/g, '/');
     const format: McpConfigFormat = resolved.endsWith('.toml')
       ? 'toml-codex'
-      : normalized.endsWith('/.vscode/mcp.json')
+      : normalized.endsWith('/.vscode/mcp.json') || /\/Code(?: - Insiders)?\/User\/mcp\.json$/i.test(normalized)
         ? 'json-servers'
-        : 'json-mcpServers';
+        : normalized.endsWith('/mcp-config.json')
+          ? 'json-copilot'
+          : 'json-mcpServers';
     return { targetPath: resolved, format };
   }
 
@@ -71,7 +75,16 @@ export function resolveMcpConfigTarget(options: {
       const copilotHome = process.env.COPILOT_HOME?.trim()
         ? path.resolve(process.env.COPILOT_HOME.trim())
         : path.join(homeDir, '.copilot');
-      return { targetPath: path.join(copilotHome, 'mcp-config.json'), format: 'json-mcpServers' };
+      return { targetPath: path.join(copilotHome, 'mcp-config.json'), format: 'json-copilot' };
+    }
+    case 'vscode-global': {
+      const targetPath =
+        platform === 'darwin'
+          ? path.join(homeDir, 'Library', 'Application Support', 'Code', 'User', 'mcp.json')
+          : platform === 'win32'
+            ? path.join(process.env.APPDATA || path.join(homeDir, 'AppData', 'Roaming'), 'Code', 'User', 'mcp.json')
+            : path.join(homeDir, '.config', 'Code', 'User', 'mcp.json');
+      return { targetPath, format: 'json-servers' };
     }
     case 'codex':
       return { targetPath: path.join(cwd, '.codex', 'config.toml'), format: 'toml-codex' };
@@ -79,7 +92,7 @@ export function resolveMcpConfigTarget(options: {
       return { targetPath: path.join(homeDir, '.codex', 'config.toml'), format: 'toml-codex' };
     default:
       throw new Error(
-        `Unknown --client '${client}'. Expected one of: workspace, claude-code, cursor, cursor-global, claude-desktop, antigravity, copilot, copilot-global, codex, codex-global (or pass --file <path>).`,
+        `Unknown --client '${client}'. Expected one of: workspace, claude-code, cursor, cursor-global, claude-desktop, antigravity, copilot, copilot-global, vscode-global, codex, codex-global (or pass --file <path>).`,
       );
   }
 }
@@ -99,6 +112,8 @@ export function buildLocalMcpEntry(options: {
   dataDir: string;
   homeDir?: string;
   useNpx?: boolean;
+  platform?: NodeJS.Platform;
+  cliEntry?: string;
 }): McpServerEntry {
   const homeDir = path.resolve(options.homeDir ?? os.homedir());
   const isCustomDataDir = path.resolve(options.dataDir) !== path.resolve(homeDir, '.free-read');
@@ -108,10 +123,26 @@ export function buildLocalMcpEntry(options: {
     '--org',
     options.orgId,
   ];
+  const platform = options.platform ?? process.platform;
+  const buildNpxEntry = (): McpServerEntry =>
+    platform === 'win32'
+      ? { command: 'cmd', args: ['/c', 'npx', '-y', 'free-read', ...mcpArgs] }
+      : { command: 'npx', args: ['-y', 'free-read', ...mcpArgs] };
+
   if (options.useNpx) {
+    return buildNpxEntry();
+  }
+  if (platform === 'win32') {
+    const currentFile = fileURLToPath(import.meta.url);
+    const cliEntry =
+      options.cliEntry ??
+      path.resolve(path.dirname(currentFile), `free-read${path.extname(currentFile) || '.js'}`);
+    if (/[\\/]_npx[\\/]/.test(cliEntry)) {
+      return buildNpxEntry();
+    }
     return {
-      command: 'npx',
-      args: ['-y', 'free-read', ...mcpArgs],
+      command: 'node',
+      args: [cliEntry, ...mcpArgs],
     };
   }
   return {
@@ -161,7 +192,12 @@ export function installMcpConfigFile(
       ? (doc[rootKey] as Record<string, unknown>)
       : {};
 
-  const formattedEntry = format === 'json-servers' ? { type: 'stdio', ...entry } : entry;
+  const formattedEntry =
+    format === 'json-servers'
+      ? { type: 'stdio', ...entry }
+      : format === 'json-copilot'
+        ? { type: 'local', ...entry, tools: ['*'] }
+        : entry;
   doc[rootKey] = {
     ...existingServers,
     [serverName]: formattedEntry,

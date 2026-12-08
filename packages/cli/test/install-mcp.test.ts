@@ -46,7 +46,34 @@ describe('Local CLI install-mcp', () => {
     );
     assert.deepEqual(
       resolveMcpConfigTarget({ client: 'copilot-global', cwd, homeDir: home }),
-      { targetPath: '/tmp/home/.copilot/mcp-config.json', format: 'json-mcpServers' },
+      { targetPath: '/tmp/home/.copilot/mcp-config.json', format: 'json-copilot' },
+    );
+    assert.deepEqual(
+      resolveMcpConfigTarget({ client: 'vscode-global', cwd, homeDir: home, platform: 'darwin' }),
+      { targetPath: '/tmp/home/Library/Application Support/Code/User/mcp.json', format: 'json-servers' },
+    );
+    assert.deepEqual(
+      resolveMcpConfigTarget({ client: 'vscode-global', cwd, homeDir: home, platform: 'linux' }),
+      { targetPath: '/tmp/home/.config/Code/User/mcp.json', format: 'json-servers' },
+    );
+    assert.deepEqual(
+      resolveMcpConfigTarget({ client: 'vscode-global', cwd, homeDir: home, platform: 'win32' }),
+      {
+        targetPath: path.join(process.env.APPDATA || path.join(home, 'AppData', 'Roaming'), 'Code', 'User', 'mcp.json'),
+        format: 'json-servers',
+      },
+    );
+    assert.deepEqual(
+      resolveMcpConfigTarget({ file: '/tmp/home/.config/Code/User/mcp.json', cwd, homeDir: home }),
+      { targetPath: '/tmp/home/.config/Code/User/mcp.json', format: 'json-servers' },
+    );
+    assert.deepEqual(
+      resolveMcpConfigTarget({ file: '/tmp/home/.config/Code - Insiders/User/mcp.json', cwd, homeDir: home }),
+      { targetPath: '/tmp/home/.config/Code - Insiders/User/mcp.json', format: 'json-servers' },
+    );
+    assert.deepEqual(
+      resolveMcpConfigTarget({ file: '/tmp/home/.copilot/mcp-config.json', cwd, homeDir: home }),
+      { targetPath: '/tmp/home/.copilot/mcp-config.json', format: 'json-copilot' },
     );
     assert.deepEqual(
       resolveMcpConfigTarget({ client: 'codex', cwd, homeDir: home }),
@@ -72,6 +99,7 @@ describe('Local CLI install-mcp', () => {
       orgId: '00D000000000001EAA',
       dataDir: '/tmp/home/.free-read',
       homeDir: home,
+      platform: 'darwin',
     });
     assert.deepEqual(globalEntry, {
       command: 'free-read',
@@ -83,6 +111,7 @@ describe('Local CLI install-mcp', () => {
       dataDir: '/tmp/ws/.free-read',
       homeDir: home,
       useNpx: true,
+      platform: 'darwin',
     });
     assert.deepEqual(wsEntry, {
       command: 'npx',
@@ -102,9 +131,70 @@ describe('Local CLI install-mcp', () => {
       const servers = written.mcpServers as Record<string, unknown>;
       assert.deepEqual(servers.existing, { command: 'echo', args: ['hi'] });
       assert.deepEqual(servers.freeread, globalEntry);
+
+      const copilotCfgPath = path.join(dir, 'mcp-config.json');
+      fs.writeFileSync(
+        copilotCfgPath,
+        JSON.stringify({ extraKey: 'keep', mcpServers: { existing: { type: 'local', command: 'echo', args: ['hi'], tools: ['*'] } } }, null, 2),
+      );
+      installMcpConfigFile(copilotCfgPath, 'freeread', globalEntry, 'json-copilot');
+      const copilotWritten = JSON.parse(fs.readFileSync(copilotCfgPath, 'utf8')) as Record<string, unknown>;
+      assert.equal(copilotWritten.extraKey, 'keep');
+      const copilotServers = copilotWritten.mcpServers as Record<string, unknown>;
+      assert.deepEqual(copilotServers.existing, { type: 'local', command: 'echo', args: ['hi'], tools: ['*'] });
+      assert.deepEqual(copilotServers.freeread, { type: 'local', ...globalEntry, tools: ['*'] });
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });
     }
+  });
+
+  it('builds Windows-safe MCP entries (node <cliEntry>, cmd /c npx, and _npx cache fallback)', () => {
+    const home = '/tmp/home';
+    const defaultWinEntry = buildLocalMcpEntry({
+      orgId: '00D000000000001EAA',
+      dataDir: '/tmp/home/.free-read',
+      homeDir: home,
+      platform: 'win32',
+    });
+    assert.equal(defaultWinEntry.command, 'node');
+    assert.equal(defaultWinEntry.args[0], path.resolve('src/cli/free-read.ts'));
+    assert.deepEqual(defaultWinEntry.args.slice(1), ['mcp', '--org', '00D000000000001EAA']);
+
+    const explicitWinEntry = buildLocalMcpEntry({
+      orgId: '00D000000000001EAA',
+      dataDir: '/tmp/home/.free-read',
+      homeDir: home,
+      platform: 'win32',
+      cliEntry: 'C:\\tools\\free-read\\dist\\cli\\free-read.js',
+    });
+    assert.deepEqual(explicitWinEntry, {
+      command: 'node',
+      args: ['C:\\tools\\free-read\\dist\\cli\\free-read.js', 'mcp', '--org', '00D000000000001EAA'],
+    });
+
+    const npxWinEntry = buildLocalMcpEntry({
+      orgId: '00D000000000001EAA',
+      dataDir: '/tmp/ws/.free-read',
+      homeDir: home,
+      useNpx: true,
+      platform: 'win32',
+    });
+    assert.deepEqual(npxWinEntry, {
+      command: 'cmd',
+      args: ['/c', 'npx', '-y', 'free-read', 'mcp', '--data-dir', path.resolve('/tmp/ws/.free-read'), '--org', '00D000000000001EAA'],
+    });
+
+    const npxCacheFallback = buildLocalMcpEntry({
+      orgId: '00D000000000001EAA',
+      dataDir: '/tmp/home/.free-read',
+      homeDir: home,
+      platform: 'win32',
+      cliEntry: 'C:\\Users\\dev\\AppData\\Local\\npm-cache\\_npx\\abc123\\node_modules\\free-read\\dist\\cli\\free-read.js',
+    });
+    assert.deepEqual(npxCacheFallback, {
+      command: 'cmd',
+      args: ['/c', 'npx', '-y', 'free-read', 'mcp', '--org', '00D000000000001EAA'],
+    });
   });
 
   it('installs workspace MCP config end-to-end via free-read install-mcp CLI', async () => {
@@ -148,17 +238,17 @@ describe('Local CLI install-mcp', () => {
       });
       assert.match(out, /Created MCP config/);
 
+      const isWin = process.platform === 'win32';
+      const expectedDirectCommand = isWin ? 'node' : 'free-read';
+      const expectedDirectArgs = isWin
+        ? [cliPath, 'mcp', '--data-dir', dataDir, '--org', '00D00000000000AAAA']
+        : ['mcp', '--data-dir', dataDir, '--org', '00D00000000000AAAA'];
+
       const mcpJson = JSON.parse(fs.readFileSync(path.join(ws, '.mcp.json'), 'utf8')) as {
         mcpServers: { freeread: { command: string; args: string[] } };
       };
-      assert.equal(mcpJson.mcpServers.freeread.command, 'free-read');
-      assert.deepEqual(mcpJson.mcpServers.freeread.args, [
-        'mcp',
-        '--data-dir',
-        dataDir,
-        '--org',
-        '00D00000000000AAAA',
-      ]);
+      assert.equal(mcpJson.mcpServers.freeread.command, expectedDirectCommand);
+      assert.deepEqual(mcpJson.mcpServers.freeread.args, expectedDirectArgs);
 
       // --client cursor + --name sf-prod + --npx
       execFileSync(
@@ -173,8 +263,13 @@ describe('Local CLI install-mcp', () => {
       const cursorJson = JSON.parse(fs.readFileSync(path.join(ws, '.cursor', 'mcp.json'), 'utf8')) as {
         mcpServers: { 'sf-prod': { command: string; args: string[] } };
       };
-      assert.equal(cursorJson.mcpServers['sf-prod'].command, 'npx');
-      assert.equal(cursorJson.mcpServers['sf-prod'].args[0], '-y');
+      if (isWin) {
+        assert.equal(cursorJson.mcpServers['sf-prod'].command, 'cmd');
+        assert.deepEqual(cursorJson.mcpServers['sf-prod'].args.slice(0, 3), ['/c', 'npx', '-y']);
+      } else {
+        assert.equal(cursorJson.mcpServers['sf-prod'].command, 'npx');
+        assert.equal(cursorJson.mcpServers['sf-prod'].args[0], '-y');
+      }
 
       // --client copilot writes .vscode/mcp.json using "servers" + type: "stdio" and preserves existing keys
       fs.mkdirSync(path.join(ws, '.vscode'), { recursive: true });
@@ -197,8 +292,8 @@ describe('Local CLI install-mcp', () => {
       assert.equal(copilotJson.inputs.length, 1);
       assert.ok(copilotJson.servers.other);
       assert.equal(copilotJson.servers.freeread.type, 'stdio');
-      assert.equal(copilotJson.servers.freeread.command, 'free-read');
-      assert.deepEqual(copilotJson.servers.freeread.args, ['mcp', '--data-dir', dataDir, '--org', '00D00000000000AAAA']);
+      assert.equal(copilotJson.servers.freeread.command, expectedDirectCommand);
+      assert.deepEqual(copilotJson.servers.freeread.args, expectedDirectArgs);
 
       // --client codex writes/updates .codex/config.toml preserving comments and other TOML tables
       fs.mkdirSync(path.join(ws, '.codex'), { recursive: true });
@@ -221,8 +316,28 @@ describe('Local CLI install-mcp', () => {
       assert.match(codexToml, /# Codex workspace config/);
       assert.match(codexToml, /\[mcp_servers\.other\]/);
       assert.equal(codexToml.match(/\[mcp_servers\.freeread\]/g)?.length, 1);
-      assert.match(codexToml, /command = "npx"/);
+      assert.match(codexToml, isWin ? /command = "cmd"/ : /command = "npx"/);
+      if (isWin) {
+        assert.ok(codexToml.includes('"/c", "npx"'));
+      }
       assert.ok(codexToml.includes(JSON.stringify(dataDir)));
+
+      // --client copilot-global writes $COPILOT_HOME/mcp-config.json with mcpServers + type: "local" + tools: ["*"]
+      const copilotHome = path.join(tmpRoot, 'copilot-home');
+      execFileSync(process.execPath, [cliPath, 'install-mcp', '--client', 'copilot-global'], {
+        cwd: ws,
+        env: { ...process.env, DATA_DIR: '', COPILOT_HOME: copilotHome },
+        encoding: 'utf8',
+      });
+      const copilotGlobalJson = JSON.parse(fs.readFileSync(path.join(copilotHome, 'mcp-config.json'), 'utf8')) as {
+        mcpServers: {
+          freeread: { type: string; command: string; args: string[]; tools: string[] };
+        };
+      };
+      assert.equal(copilotGlobalJson.mcpServers.freeread.type, 'local');
+      assert.equal(copilotGlobalJson.mcpServers.freeread.command, expectedDirectCommand);
+      assert.deepEqual(copilotGlobalJson.mcpServers.freeread.args, expectedDirectArgs);
+      assert.deepEqual(copilotGlobalJson.mcpServers.freeread.tools, ['*']);
     } finally {
       fs.rmSync(tmpRoot, { recursive: true, force: true });
     }

@@ -62,7 +62,7 @@ Commands:
   objects     <list|set|add|remove> [...]
   sync        [--org <orgIdOrName>] [--mode full|incremental] [--objects Account,Contact,...]
   mcp         [--org <orgIdOrName>]
-  install-mcp [--client workspace|claude-code|cursor|cursor-global|claude-desktop|antigravity|copilot|copilot-global|codex|codex-global] [--file <path>] [--org <orgIdOrName>] [--name freeread] [--npx]
+  install-mcp [--client workspace|claude-code|cursor|cursor-global|claude-desktop|antigravity|copilot|copilot-global|vscode-global|codex|codex-global] [--file <path>] [--org <orgIdOrName>] [--name freeread] [--npx]
   serve       [--port 8080] [--open] [--no-scheduler]
   query       "<SOQL>" [--org <orgIdOrName>] [--page-size 200] [--json]
   describe    [sObject] [--org <orgIdOrName>] [--picklists]
