@@ -160,7 +160,7 @@ describe('Local Edition Workspace Segmentation (init, auto-discovery, --data-dir
         assert.equal(body.dataDir, dataA);
         assert.deepEqual(body.stdioConfig.mcpServers.freeread.args, [
           '-y',
-          'free-read',
+          '@free-read/cli',
           'mcp',
           '--data-dir',
           dataA,

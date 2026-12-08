@@ -337,7 +337,7 @@ export function mountLocalWebRoutes(app: Hono, opts: LocalWebRoutesOptions): voi
     const isCustomDataDir = path.resolve(config.dataDir) !== path.resolve(os.homedir(), '.free-read');
     const stdioArgs = [
       '-y',
-      'free-read',
+      '@free-read/cli',
       'mcp',
       ...(isCustomDataDir ? ['--data-dir', config.dataDir] : []),
       '--org',

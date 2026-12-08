@@ -140,7 +140,7 @@ function buildInstallManifest(
 
   return {
     schemaVersion: '1.0',
-    name: pkg.name,
+    name: 'free-read',
     package: pkg.name,
     version: pkg.version,
     license: pkg.license,
@@ -152,8 +152,8 @@ function buildInstallManifest(
       notes: 'Uses Node.js built-in node:sqlite; no external database server required.',
     },
     install: {
-      global: 'npm install -g free-read',
-      npx: 'npx free-read',
+      global: `npm install -g ${pkg.name}`,
+      npx: `npx ${pkg.name}`,
       fromSource: 'npm ci && npm run build && npm link',
     },
     quickstart: [
@@ -220,7 +220,7 @@ function buildLlmsTxt(
   const installJsonUrl = resolveHref(siteUrl, 'install.json');
 
   const lines = [
-    `# ${pkg.name}`,
+    '# free-read',
     '',
     `> Local read-only SQLite snapshot & stdio MCP query service for AI agents (${pkg.license} license).`,
     '',
@@ -228,12 +228,12 @@ function buildLlmsTxt(
     '',
     "Salesforce's updated API pricing for AI agents made routine read operations untenable. " +
       'Agents naturally inspect schemas, sample rows, refine filters, and run dozens of exploratory queries per task. ' +
-      `${pkg.name} syncs a personal read-only SQLite snapshot locally once so agents can describe schemas and run SOQL queries at millisecond local latency with zero per-read Salesforce API cost.`,
+      'free-read syncs a personal read-only SQLite snapshot locally once so agents can describe schemas and run SOQL queries at millisecond local latency with zero per-read Salesforce API cost.',
     '',
     '## Prerequisites & Install',
     '',
     `- Node.js ${pkg.engines.node} (uses built-in \`node:sqlite\`)`,
-    '- Install globally: `npm install -g free-read` (or run via `npx free-read`)',
+    `- Install globally: \`npm install -g ${pkg.name}\` (or run via \`npx ${pkg.name}\`)`,
     '- Connect & sync:',
     '  - `free-read init` (optional: isolate `./.free-read/` in the current workspace)',
     '  - `free-read login` (reuse `sf` CLI org via `--sf-org` or browser OAuth PKCE)',
@@ -371,7 +371,7 @@ export function buildWebsite(options: BuildWebsiteOptions = {}): BuildWebsiteRes
   const jsonLdObj: Record<string, unknown> = {
     '@context': 'https://schema.org',
     '@type': 'SoftwareApplication',
-    name: pkg.name,
+    name: 'free-read',
     applicationCategory: 'DeveloperApplication',
     operatingSystem: 'macOS, Linux, Windows',
     softwareRequirements: `Node.js ${pkg.engines.node}`,

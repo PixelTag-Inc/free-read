@@ -1,11 +1,11 @@
-# `free-read`
+# `@free-read/cli`
 
 Local Salesforce-to-SQLite snapshot & MCP query CLI — built so AI agents can inspect schemas and run exploratory reads locally at zero per-read Salesforce API cost.
 
 ```bash
-npx free-read login
-npx free-read sync
-npx free-read install-mcp
+npx @free-read/cli login
+npx @free-read/cli sync
+npx @free-read/cli install-mcp
 ```
 
 All snapshots and credentials stay locally in `./.free-read/` or `~/.free-read/`. Salesforce is supported today, with HubSpot, Airtable, and additional platforms planned.

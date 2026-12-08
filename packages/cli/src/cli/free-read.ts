@@ -579,7 +579,7 @@ async function cmdStatus(args: string[] = []): Promise<void> {
     const sampleId = orgs[0]?.orgId ?? '<ORG_ID>';
     const mcpArgs = [
       '-y',
-      'free-read',
+      '@free-read/cli',
       'mcp',
       ...(isWorkspaceCustom ? ['--data-dir', config.dataDir] : []),
       '--org',

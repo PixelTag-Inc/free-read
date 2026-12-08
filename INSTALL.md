@@ -19,7 +19,7 @@ which free-read
 ```
 
 If `free-read` is not installed yet:
-- **From npm:** `npm install -g free-read`
+- **From npm:** `npm install -g @free-read/cli` (or run directly via `npx @free-read/cli`)
 - **From this repository:**
   ```bash
   npm ci && npm run build && npm link

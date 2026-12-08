@@ -126,8 +126,8 @@ export function buildLocalMcpEntry(options: {
   const platform = options.platform ?? process.platform;
   const buildNpxEntry = (): McpServerEntry =>
     platform === 'win32'
-      ? { command: 'cmd', args: ['/c', 'npx', '-y', 'free-read', ...mcpArgs] }
-      : { command: 'npx', args: ['-y', 'free-read', ...mcpArgs] };
+      ? { command: 'cmd', args: ['/c', 'npx', '-y', '@free-read/cli', ...mcpArgs] }
+      : { command: 'npx', args: ['-y', '@free-read/cli', ...mcpArgs] };
 
   if (options.useNpx) {
     return buildNpxEntry();

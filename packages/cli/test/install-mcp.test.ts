@@ -115,7 +115,7 @@ describe('Local CLI install-mcp', () => {
     });
     assert.deepEqual(wsEntry, {
       command: 'npx',
-      args: ['-y', 'free-read', 'mcp', '--data-dir', '/tmp/ws/.free-read', '--org', '00D000000000001EAA'],
+      args: ['-y', '@free-read/cli', 'mcp', '--data-dir', '/tmp/ws/.free-read', '--org', '00D000000000001EAA'],
     });
 
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'freeread-install-mcp-'));
@@ -181,7 +181,7 @@ describe('Local CLI install-mcp', () => {
     });
     assert.deepEqual(npxWinEntry, {
       command: 'cmd',
-      args: ['/c', 'npx', '-y', 'free-read', 'mcp', '--data-dir', path.resolve('/tmp/ws/.free-read'), '--org', '00D000000000001EAA'],
+      args: ['/c', 'npx', '-y', '@free-read/cli', 'mcp', '--data-dir', path.resolve('/tmp/ws/.free-read'), '--org', '00D000000000001EAA'],
     });
 
     const npxCacheFallback = buildLocalMcpEntry({
@@ -189,11 +189,11 @@ describe('Local CLI install-mcp', () => {
       dataDir: '/tmp/home/.free-read',
       homeDir: home,
       platform: 'win32',
-      cliEntry: 'C:\\Users\\dev\\AppData\\Local\\npm-cache\\_npx\\abc123\\node_modules\\free-read\\dist\\cli\\free-read.js',
+      cliEntry: 'C:\\Users\\dev\\AppData\\Local\\npm-cache\\_npx\\abc123\\node_modules\\@free-read\\cli\\dist\\cli\\free-read.js',
     });
     assert.deepEqual(npxCacheFallback, {
       command: 'cmd',
-      args: ['/c', 'npx', '-y', 'free-read', 'mcp', '--org', '00D000000000001EAA'],
+      args: ['/c', 'npx', '-y', '@free-read/cli', 'mcp', '--org', '00D000000000001EAA'],
     });
   });
 

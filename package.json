@@ -10,10 +10,10 @@
   },
   "scripts": {
     "typecheck": "npm run typecheck --workspaces",
-    "build": "npm run build -w @free-read/core && npm run build -w free-read && npm run build -w @free-read/website",
+    "build": "npm run build -w @free-read/core && npm run build -w @free-read/cli && npm run build -w @free-read/website",
     "build:website": "npm run build -w @free-read/website",
     "dev:website": "npm run dev -w @free-read/website",
-    "test": "npm test -w @free-read/core && npm test -w free-read && npm test -w @free-read/website"
+    "test": "npm test -w @free-read/core && npm test -w @free-read/cli && npm test -w @free-read/website"
   },
   "devDependencies": {
     "@types/node": "^26.0.0",

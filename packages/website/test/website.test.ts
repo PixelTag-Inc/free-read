@@ -89,6 +89,7 @@ describe('@free-read/website build', () => {
       assert.equal(jsonLd['@type'], 'SoftwareApplication');
       assert.equal(jsonLd.name, 'free-read');
       assert.equal(jsonLd.softwareRequirements, 'Node.js >=26.0.0');
+      assert.equal(jsonLd.installUrl, 'https://www.npmjs.com/package/@free-read/cli');
 
       const rootInstallMd = fs.readFileSync(path.join(REPO_ROOT, 'INSTALL.md'), 'utf8');
       const builtInstallMd = fs.readFileSync(path.join(outDir, 'install.md'), 'utf8');
@@ -106,12 +107,15 @@ describe('@free-read/website build', () => {
 
       const manifest = JSON.parse(installJsonRaw) as {
         package: string;
+        install: { global: string; npx: string };
         requirements: { node: string };
         mcp: { tools: string[] };
         platforms: { supported: string[]; planned: string[] };
         links: Record<string, string>;
       };
-      assert.equal(manifest.package, 'free-read');
+      assert.equal(manifest.package, '@free-read/cli');
+      assert.equal(manifest.install.global, 'npm install -g @free-read/cli');
+      assert.equal(manifest.install.npx, 'npx @free-read/cli');
       assert.equal(manifest.requirements.node, '>=26.0.0');
       assert.deepEqual(manifest.mcp.tools, ['describe', 'query']);
       assert.equal(manifest.platforms.supported.includes('salesforce'), true);

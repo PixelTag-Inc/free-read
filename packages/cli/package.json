@@ -1,9 +1,12 @@
 {
-  "name": "free-read",
+  "name": "@free-read/cli",
   "version": "1.0.0",
   "description": "Read-only Salesforce-to-SQLite snapshot & MCP query CLI (MIT Local Edition)",
   "license": "MIT",
   "private": false,
+  "publishConfig": {
+    "access": "public"
+  },
   "type": "module",
   "bin": {
     "free-read": "./dist/cli/free-read.js"
